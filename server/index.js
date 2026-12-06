@@ -353,6 +353,28 @@ app.get("/api/analytics", auth, (_req, res) => {
   });
 
 app.get("/api/settings", auth, (req, res) => res.json({ profile: { name: "John Doe", email: req.user.email, role: req.user.role }, preferences: { compactMode: false, notifications: true, currency: "USD" } }));
+// Serve React frontend from Vite production build
+const PROJECT_DIR = path.resolve(SERVER_DIR, "..");
+const DIST_DIR = path.join(PROJECT_DIR, "dist");
+
+// Serve static frontend files
+app.use(express.static(DIST_DIR));
+
+// React Router fallback
+app.get("*", (req, res) => {
+  if (req.path.startsWith("/api/")) {
+    return res.status(404).json({ message: "API endpoint not found." });
+  }
+
+  res.sendFile(path.join(DIST_DIR, "index.html"), (err) => {
+    if (err) {
+      console.error("Frontend build not found:", err.message);
+      if (!res.headersSent) {
+        res.status(503).send("Frontend build not found. Please run npm run build.");
+      }
+    }
+  });
+});
 app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(500).json({ message: "Unexpected server error." });
