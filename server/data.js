@@ -34,12 +34,12 @@ export const demoOrders = [
 ];
 
 export const demoCustomers = [
-  { id: 1, customer_code: "CUS-001", name: "Ava Patel", email: "ava@example.com", segment: "VIP", orders_count: 14, lifetime_value: 1420.5, region: "West" },
-  { id: 2, customer_code: "CUS-002", name: "Noah Sharma", email: "noah@example.com", segment: "New", orders_count: 1, lifetime_value: 79.99, region: "North" },
-  { id: 3, customer_code: "CUS-003", name: "Mia Singh", email: "mia@example.com", segment: "Returning", orders_count: 7, lifetime_value: 682.25, region: "South" },
-  { id: 4, customer_code: "CUS-004", name: "Liam Das", email: "liam@example.com", segment: "Returning", orders_count: 5, lifetime_value: 420, region: "East" },
-  { id: 5, customer_code: "CUS-005", name: "Isha Rao", email: "isha@example.com", segment: "VIP", orders_count: 19, lifetime_value: 2380, region: "West" },
-  { id: 6, customer_code: "CUS-006", name: "Arjun Mehta", email: "arjun@example.com", segment: "New", orders_count: 2, lifetime_value: 159, region: "North" }
+  { id: 1, customer_code: "CUS-001", name: "Ava Patel", email: "ava@example.com", segment: "Champions", orders_count: 14, lifetime_value: 1420.5, region: "West" },
+  { id: 2, customer_code: "CUS-002", name: "Noah Sharma", email: "noah@example.com", segment: "At Risk", orders_count: 3, lifetime_value: 279.99, region: "North" },
+  { id: 3, customer_code: "CUS-003", name: "Mia Singh", email: "mia@example.com", segment: "Loyal Customers", orders_count: 7, lifetime_value: 682.25, region: "South" },
+  { id: 4, customer_code: "CUS-004", name: "Liam Das", email: "liam@example.com", segment: "Loyal Customers", orders_count: 5, lifetime_value: 420, region: "East" },
+  { id: 5, customer_code: "CUS-005", name: "Isha Rao", email: "isha@example.com", segment: "Champions", orders_count: 19, lifetime_value: 2380, region: "West" },
+  { id: 6, customer_code: "CUS-006", name: "Arjun Mehta", email: "arjun@example.com", segment: "New Customers", orders_count: 1, lifetime_value: 159, region: "North" }
 ];
 
 export const demoReviews = [

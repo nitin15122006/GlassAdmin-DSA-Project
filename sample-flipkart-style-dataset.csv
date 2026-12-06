@@ -1,0 +1,25 @@
+Order Date,Order ID,Customer ID,Customer Name,Customer Segment,Product,Category,Quantity,Price,Sales,Region,Status
+2026-01-05,FK-1001,C001,Aarav Sharma,Champions,Smartphone,Electronics,1,24999,24999,North,Delivered
+2026-02-12,FK-1002,C001,Aarav Sharma,Champions,Wireless Earbuds,Electronics,1,2499,2499,North,Delivered
+2026-03-08,FK-1003,C001,Aarav Sharma,Champions,Smart Watch,Electronics,1,4999,4999,North,Delivered
+2026-01-09,FK-1004,C002,Diya Patel,Champions,Laptop,Electronics,1,58999,58999,West,Delivered
+2026-02-18,FK-1005,C002,Diya Patel,Champions,Laptop Sleeve,Accessories,1,899,899,West,Delivered
+2026-04-04,FK-1006,C002,Diya Patel,Champions,Wireless Mouse,Accessories,1,1299,1299,West,Shipped
+2026-01-15,FK-1007,C003,Rohan Gupta,Champions,4K Smart TV,Electronics,1,42999,42999,South,Delivered
+2026-02-20,FK-1008,C003,Rohan Gupta,Champions,HDMI Cable,Accessories,2,499,998,South,Delivered
+2026-04-11,FK-1009,C003,Rohan Gupta,Champions,Soundbar,Electronics,1,8999,8999,South,Processing
+2026-01-11,FK-1010,C004,Meera Joshi,Loyal Customers,Running Shoes,Fashion,1,3499,3499,East,Delivered
+2026-03-14,FK-1011,C004,Meera Joshi,Loyal Customers,Sports Bottle,Sports,2,599,1198,East,Delivered
+2026-02-02,FK-1012,C005,Kabir Verma,Loyal Customers,Backpack,Fashion,1,2199,2199,North,Delivered
+2026-04-07,FK-1013,C005,Kabir Verma,Loyal Customers,Travel Organizer,Accessories,1,799,799,North,Shipped
+2026-01-23,FK-1014,C006,Anaya Reddy,Loyal Customers,Air Fryer,Home Appliances,1,6999,6999,South,Delivered
+2026-03-19,FK-1015,C006,Anaya Reddy,Loyal Customers,Cookware Set,Home & Kitchen,1,2899,2899,South,Delivered
+2026-01-06,FK-1016,C007,Vivaan Nair,At Risk,Men's T-Shirt,Fashion,2,799,1598,West,Delivered
+2026-03-02,FK-1017,C007,Vivaan Nair,At Risk,Jeans,Fashion,1,1799,1799,West,Delivered
+2026-02-10,FK-1018,C008,Isha Kapoor,At Risk,Face Serum,Beauty,1,899,899,East,Delivered
+2026-04-12,FK-1019,C008,Isha Kapoor,At Risk,Moisturizer,Beauty,1,649,649,East,Processing
+2026-01-18,FK-1020,C009,Neil Das,At Risk,Ceramic Dinner Set,Home & Kitchen,1,1599,1599,North,Delivered
+2026-03-21,FK-1021,C009,Neil Das,At Risk,Bedsheet Set,Home & Kitchen,1,1299,1299,North,Delivered
+2026-04-02,FK-1022,C010,Sana Khan,New Customers,Wireless Keyboard,Accessories,1,1499,1499,West,Processing
+2026-04-05,FK-1023,C011,Aditya Rao,New Customers,Coffee Maker,Home Appliances,1,3299,3299,South,Shipped
+2026-04-09,FK-1024,C012,Tara Mehta,New Customers,School Backpack,Fashion,1,1899,1899,East,Delivered

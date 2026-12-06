@@ -52,6 +52,17 @@ function parseCsv(text) {
 }
 const first = (row, names) => { for (const name of names) if (row[name] !== undefined && row[name] !== "") return row[name]; return ""; };
 const number = value => { const n = Number(String(value ?? "").replace(/[$,₹£€\s]/g, "")); return Number.isFinite(n) ? n : 0; };
+function classifyCustomerSegment(orderCount, lifetimeValue = 0, suppliedSegment = "") {
+  const supplied = String(suppliedSegment || "").trim().toLowerCase();
+  if (/(champion|vip|high value)/.test(supplied)) return "Champions";
+  if (/(loyal|returning|frequent|regular)/.test(supplied)) return "Loyal Customers";
+  if (/(at risk|dormant|inactive|churn|risk)/.test(supplied)) return "At Risk";
+  if (/(new|first time|one time)/.test(supplied)) return "New Customers";
+  if (orderCount >= 10 || lifetimeValue >= 5000) return "Champions";
+  if (orderCount >= 5) return "Loyal Customers";
+  if (orderCount >= 2) return "At Risk";
+  return "New Customers";
+}
 function getDatasetSummary() {
   if (!uploadedDataset) return null;
   const rows = uploadedDataset.rows;
@@ -73,8 +84,10 @@ function getDatasetSummary() {
     regionMap.set(region, (regionMap.get(region) || 0) + amount);
     productMap.set(product, (productMap.get(product) || { name: product, category, price, stock: 0, units_sold: 0, status: "Imported" }));
     const prod = productMap.get(product); prod.units_sold += quantity; if (price) prod.price = price;
-    customerMap.set(customer, (customerMap.get(customer) || { name: customer, email: customer.includes("@") ? customer : "", customer_email: customer.includes("@") ? customer : "", lifetime_value: 0, orders: 0, orders_count: 0, region, status: "Active" }));
+    const suppliedSegment = first(r, ["customer_segment", "customersegment", "segment", "customer_type", "customertype", "customer_group", "customergroup", "loyalty_segment", "loyaltysegment"]);
+    customerMap.set(customer, (customerMap.get(customer) || { name: customer, email: customer.includes("@") ? customer : "", customer_email: customer.includes("@") ? customer : "", lifetime_value: 0, orders: 0, orders_count: 0, region, status: "Active", supplied_segment: "" }));
     const cust = customerMap.get(customer); cust.lifetime_value += amount; cust.orders++; cust.orders_count = cust.orders; cust.region = region;
+    if (suppliedSegment) cust.supplied_segment = String(suppliedSegment).trim();
     let month = "Undated";
     if (date) { const parsed = new Date(date); if (!Number.isNaN(parsed.getTime())) month = parsed.toISOString().slice(0, 7); }
     monthMap.set(month, (monthMap.get(month) || 0) + amount);
@@ -82,7 +95,7 @@ function getDatasetSummary() {
   });
   const monthlySales = [...monthMap.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([month, revenue]) => ({ month: month === "Undated" ? month : new Date(`${month}-01T00:00:00Z`).toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }), revenue }));
   const products = [...productMap.values()];
-  const customers = [...customerMap.values()].map(c => ({ ...c, segment: c.lifetime_value >= 5000 ? "VIP" : c.orders > 1 ? "Returning" : "New" }));
+  const customers = [...customerMap.values()].map(c => ({ ...c, segment: classifyCustomerSegment(c.orders, c.lifetime_value, c.supplied_segment) }));
   return { rows, orders, products, customers, monthlySales, categories: [...categoryMap.entries()].map(([name, sales]) => ({ name, sales })).sort((a,b)=>b.sales-a.sales), regions: [...regionMap.entries()].map(([name, sales]) => ({ name, sales })).sort((a,b)=>b.sales-a.sales), revenue, units, orderCount: rows.length, customerCount: customers.length, productCount: products.length };
 }
 async function saveUploadedDataset(dataset) {
@@ -265,7 +278,11 @@ app.get("/api/orders", auth, async (_req, res) => {
 });
 app.get("/api/customers", auth, async (_req, res) => {
   const summary = getDatasetSummary(); if (summary) return res.json(summary.customers);
-  try { const rows = await queryRows("SELECT * FROM customers ORDER BY lifetime_value DESC"); return res.json(rows || localCustomers); }
+  try {
+    const rows = await queryRows("SELECT * FROM customers ORDER BY lifetime_value DESC");
+    if (rows) return res.json(rows.map(c => ({ ...c, segment: classifyCustomerSegment(Number(c.orders_count || c.orders || 0), Number(c.lifetime_value || 0), c.segment) })));
+    return res.json(localCustomers);
+  }
   catch { return res.json(localCustomers); }
 });
 app.get("/api/reviews", auth, (_req, res) => res.json(demoReviews));
@@ -289,9 +306,51 @@ app.get("/api/forecast", auth, (_req, res) => { const summary = getDatasetSummar
 
 app.get("/api/analytics", auth, (_req, res) => {
   const summary = getDatasetSummary();
-  if (summary) return res.json({ categories: summary.categories, segments: [{ name: "Unique customers", value: summary.customerCount }, { name: "Order rows", value: summary.orderCount }], regions: summary.regions, monthlySales: summary.monthlySales, source: "uploaded", filename: uploadedDataset.filename });
-  res.json({ categories: [{ name: "Electronics", sales: 42000 }, { name: "Fashion", sales: 31000 }, { name: "Home & Living", sales: 22000 }, { name: "Beauty", sales: 18000 }, { name: "Sports", sales: 12000 }], segments: [{ name: "New", value: 32 }, { name: "Returning", value: 48 }, { name: "VIP", value: 20 }], regions: [{ name: "West", sales: 36000 }, { name: "North", sales: 29000 }, { name: "South", sales: 24000 }, { name: "East", sales: 18000 }], monthlySales, source: "demo" });
-});
+
+  if (summary) {
+    const counts = Object.fromEntries(
+      ["Champions", "Loyal Customers", "At Risk", "New Customers"].map(name => [name, 0])
+    );
+    summary.customers.forEach(customer => {
+      counts[customer.segment]++;
+    });
+
+    return res.json({
+      categories: summary.categories,
+      segments: Object.entries(counts).map(
+        ([name, value]) => ({ name, value })
+      ),
+      regions: summary.regions,
+      monthlySales: summary.monthlySales,
+      source: "uploaded",
+      filename: uploadedDataset.filename
+    });
+  }
+
+  res.json({
+    categories: [
+      { name: "Electronics", sales: 42000 },
+      { name: "Fashion", sales: 31000 },
+      { name: "Home & Living", sales: 22000 },
+      { name: "Beauty", sales: 18000 },
+      { name: "Sports", sales: 12000 }
+    ],
+    segments: [
+      { name: "Champions", value: 25 },
+      { name: "Loyal Customers", value: 35 },
+      { name: "At Risk", value: 25 },
+      { name: "New Customers", value: 15 }
+    ],
+    regions: [
+      { name: "West", sales: 36000 },
+      { name: "North", sales: 29000 },
+      { name: "South", sales: 24000 },
+      { name: "East", sales: 18000 }
+    ],
+    monthlySales,
+    source: "demo"
+  });
+  });
 
 app.get("/api/settings", auth, (req, res) => res.json({ profile: { name: "John Doe", email: req.user.email, role: req.user.role }, preferences: { compactMode: false, notifications: true, currency: "USD" } }));
 app.use((err, _req, res, _next) => {
