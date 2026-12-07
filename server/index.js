@@ -8,13 +8,15 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { getPool, isDbConfigured } from "./db.js";
 import { monthlySales, demoProducts, demoOrders, demoCustomers, demoReviews } from "./data.js";
+import { buildBusinessInsights } from "./businessInsights.js";
+import { parseExcel } from "./excel.js";
 
 dotenv.config();
 const app = express();
 const PORT = Number(process.env.PORT || 4000);
 const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
 const LOCAL_USERS_FILE = path.join(SERVER_DIR, "users.json");
-const DATASET_FILE = path.join(SERVER_DIR, "uploaded-dataset.json");
+const DATASET_FILE = process.env.GLASSADMIN_DATASET_FILE || path.join(SERVER_DIR, "uploaded-dataset.json");
 const JWT_SECRET = process.env.JWT_SECRET || "local-demo-secret-change-before-production";
 app.use(cors({
   origin: [
@@ -23,7 +25,7 @@ app.use(cors({
     "https://nitin15122006.github.io"
   ]
 }));
-app.use(express.json({ limit: "12mb" }));
+app.use(express.json({ limit: "16mb" }));
 
 let localProducts = [...demoProducts];
 let localOrders = [...demoOrders];
@@ -69,16 +71,16 @@ function getDatasetSummary() {
   const categoryMap = new Map(), monthMap = new Map(), regionMap = new Map(), productMap = new Map(), customerMap = new Map();
   let revenue = 0, units = 0;
   const orders = rows.map((r, i) => {
-    const date = first(r, ["order_date", "date", "purchase_date", "transaction_date", "created_at"]);
-    const product = first(r, ["product", "product_name", "item", "item_name"]) || "Unspecified product";
-    const category = first(r, ["category", "product_category", "department"]) || "Uncategorized";
-    const quantity = Math.max(0, number(first(r, ["quantity", "qty", "units", "units_sold"])) || 1);
-    const price = number(first(r, ["price", "unit_price", "unit_cost", "selling_price"]));
-    const explicitSales = first(r, ["sales", "revenue", "amount", "total", "order_value", "total_amount"]);
+    const date = first(r, ["order_date", "date", "purchase_date", "transaction_date", "created_at", "invoice_date", "txn_date", "timestamp", "order_datetime"]);
+    const product = first(r, ["product", "product_name", "product_id", "product_title", "sku", "item", "item_id", "item_name", "sku_name"]) || "Unspecified product";
+    const category = first(r, ["category", "product_category", "department", "product_type", "item_category"]) || "Uncategorized";
+    const quantity = Math.max(0, number(first(r, ["quantity", "qty", "units", "units_sold", "product_quantity", "item_quantity", "units_ordered", "no_of_units"])) || 1);
+    const price = number(first(r, ["price", "unit_price", "unit_cost", "selling_price", "product_price", "rate"]));
+    const explicitSales = first(r, ["sales", "revenue", "amount", "total", "order_value", "total_amount", "sales_amount", "sales_revenue", "total_revenue", "order_amount", "net_sales", "gmv", "subtotal", "grand_total", "transaction_amount", "net_amount"]);
     const amount = explicitSales !== "" ? number(explicitSales) : quantity * price;
-    const orderId = first(r, ["order_id", "order_number", "order_code", "transaction_id"]) || `CSV-${i + 1}`;
-    const customer = first(r, ["customer_name", "customer", "customer_id", "email"]) || "Unknown customer";
-    const region = first(r, ["region", "state", "city", "location"]) || "Unspecified";
+    const orderId = first(r, ["order_id", "order_no", "order_number", "order_code", "transaction_id", "invoice_no", "invoice_number", "receipt_id", "bill_no", "purchase_id"]) || `CSV-${i + 1}`;
+    const customer = first(r, ["customer_name", "customer", "customer_id", "customer_email", "email", "client_id", "client_name", "user_id", "buyer_id", "buyer_name", "buyer_email"]) || "Unknown customer";
+    const region = first(r, ["region", "state", "city", "location", "area", "zone", "province", "country"]) || "Unspecified";
     revenue += amount; units += quantity;
     categoryMap.set(category, (categoryMap.get(category) || 0) + amount);
     regionMap.set(region, (regionMap.get(region) || 0) + amount);
@@ -91,7 +93,7 @@ function getDatasetSummary() {
     let month = "Undated";
     if (date) { const parsed = new Date(date); if (!Number.isNaN(parsed.getTime())) month = parsed.toISOString().slice(0, 7); }
     monthMap.set(month, (monthMap.get(month) || 0) + amount);
-    return { order_code: orderId, customer_name: customer, customer_email: customer.includes("@") ? customer : "", payment_method: first(r, ["payment_method", "payment", "method"]) || "Imported", amount, status: first(r, ["status", "order_status", "payment_status"]) || "Imported", order_date: date, product, category, quantity, region };
+    return { order_code: orderId, customer_name: customer, customer_email: customer.includes("@") ? customer : "", payment_method: first(r, ["payment_method", "payment_type", "payment", "method", "mode_of_payment", "pay_mode"]) || "Imported", amount, status: first(r, ["status", "order_status", "payment_status"]) || "Imported", order_date: date, product, category, quantity, region };
   });
   const monthlySales = [...monthMap.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([month, revenue]) => ({ month: month === "Undated" ? month : new Date(`${month}-01T00:00:00Z`).toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }), revenue }));
   const products = [...productMap.values()];
@@ -198,20 +200,30 @@ app.get("/api/dataset/status", auth, (_req, res) => {
 app.post("/api/dataset/upload", auth, async (req, res) => {
   try {
     const filename = String(req.body?.filename || "uploaded.csv").replace(/[\\/]/g, "_").slice(0, 120);
-    const csv = String(req.body?.csv || "");
-    if (!csv.trim()) return res.status(400).json({ message: "Choose a CSV file before uploading." });
-    if (Buffer.byteLength(csv, "utf8") > 10 * 1024 * 1024) return res.status(413).json({ message: "CSV is too large. Please upload a file smaller than 10 MB." });
-    const rows = parseCsv(csv);
+    const extension = path.extname(filename).toLowerCase();
+    if (![".csv", ".xlsx"].includes(extension)) return res.status(400).json({ message: "Choose a CSV or .xlsx file." });
+    let rows;
+    if (extension === ".xlsx") {
+      const excelBase64 = String(req.body?.excelBase64 || "");
+      if (!excelBase64) return res.status(400).json({ message: "Choose an Excel workbook before uploading." });
+      const buffer = Buffer.from(excelBase64, "base64");
+      if (buffer.length > 10 * 1024 * 1024) return res.status(413).json({ message: "Excel file is too large. Please upload a file smaller than 10 MB." });
+      rows = await parseExcel(buffer);
+    } else {
+      const csv = String(req.body?.csv || "");
+      if (!csv.trim()) return res.status(400).json({ message: "Choose a CSV file before uploading." });
+      if (Buffer.byteLength(csv, "utf8") > 10 * 1024 * 1024) return res.status(413).json({ message: "CSV is too large. Please upload a file smaller than 10 MB." });
+      rows = parseCsv(csv);
+    }
     if (rows.length > 100000) return res.status(400).json({ message: "Maximum supported size is 100,000 data rows." });
-    const sample = rows[0];
-    const hasSales = ["sales", "revenue", "amount", "total", "order_value", "total_amount"].some(k => sample[k] !== undefined);
-    const hasPriceQty = ["price", "unit_price", "unit_cost", "selling_price"].some(k => sample[k] !== undefined) && ["quantity", "qty", "units", "units_sold"].some(k => sample[k] !== undefined);
-    if (!hasSales && !hasPriceQty) return res.status(400).json({ message: "CSV needs a Sales/Revenue/Amount column, or both Price and Quantity columns." });
+    if (buildBusinessInsights({ rows }).kpis.totalRevenue === null) {
+      return res.status(400).json({ message: "The dataset needs a sales, revenue, or amount column, or both quantity and unit price columns." });
+    }
     const dataset = { filename, uploadedAt: new Date().toISOString(), rows };
     await saveUploadedDataset(dataset);
     const summary = getDatasetSummary();
     return res.json({ message: `Imported ${rows.length.toLocaleString()} rows successfully. Dashboard, analytics and forecast now use this dataset.`, filename, rows: rows.length, summary: { revenue: summary.revenue, orders: summary.orderCount, products: summary.productCount, customers: summary.customerCount }, preview: rows.slice(0, 8) });
-  } catch (error) { return res.status(400).json({ message: error.message || "Could not process this CSV." }); }
+  } catch (error) { return res.status(400).json({ message: error.message || "Could not process this dataset." }); }
 });
 app.post("/api/dataset/reset", auth, async (_req, res) => {
   uploadedDataset = null;
@@ -351,6 +363,43 @@ app.get("/api/analytics", auth, (_req, res) => {
     source: "demo"
   });
   });
+
+app.get("/api/business-insights", auth, async (_req, res) => {
+  try {
+    const summary = getDatasetSummary();
+    if (summary) {
+      return res.json(buildBusinessInsights({
+        rows: uploadedDataset.rows,
+        filename: uploadedDataset.filename,
+        source: "uploaded"
+      }));
+    }
+
+    if (isDbConfigured()) {
+      const [orders, customers, products] = await Promise.all([
+        queryRows("SELECT * FROM orders"),
+        queryRows("SELECT * FROM customers"),
+        queryRows("SELECT * FROM products")
+      ]);
+      return res.json(buildBusinessInsights({
+        rows: orders || [],
+        customers: customers || [],
+        catalogProducts: products || [],
+        source: "database"
+      }));
+    }
+
+    return res.json(buildBusinessInsights({
+      rows: localOrders,
+      customers: localCustomers,
+      catalogProducts: localProducts,
+      source: "demo"
+    }));
+  } catch (error) {
+    console.error("Business insights calculation failed:", error);
+    return res.status(500).json({ message: "Could not calculate business insights from the available data." });
+  }
+});
 
 app.get("/api/settings", auth, (req, res) => res.json({ profile: { name: "John Doe", email: req.user.email, role: req.user.role }, preferences: { compactMode: false, notifications: true, currency: "USD" } }));
 // Serve React frontend from Vite production build

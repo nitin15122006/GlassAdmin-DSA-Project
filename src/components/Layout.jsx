@@ -7,7 +7,7 @@ import { clearSession, getUser } from "../api";
 
 const titleMap = {
   "/":"Dashboard Overview", "/products":"Products", "/orders":"Orders",
-  "/customers":"Customers", "/payments":"Payments", "/analytics":"Analytics", "/dataset":"Dataset Upload",
+  "/customers":"Customers", "/payments":"Payments", "/analytics":"Analytics", "/business-insights":"Business Insights", "/dataset":"Dataset Upload",
   "/forecast":"Sales Forecast", "/discounts":"Discounts & Coupons",
   "/reviews":"Reviews", "/settings":"Settings"
 };

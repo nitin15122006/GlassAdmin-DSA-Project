@@ -1,6 +1,6 @@
 # GlassAdmin — E-Commerce Sales Forecasting & Customer Insights
 
-A ready-to-run React + Tailwind dashboard with eight application pages, charts, a Node/Express API, JWT login, optional MySQL persistence, CSV export, and a basic linear-regression forecast.
+A ready-to-run React + Tailwind dashboard with business insights, charts, a Node/Express API, JWT login, optional MySQL persistence, CSV/Excel uploads, CSV export, and a basic linear-regression forecast.
 
 ## Requirements
 - Node.js 18+ (recommended 20 LTS)
@@ -48,9 +48,10 @@ Insert the output into the `users.password_hash` field, with your preferred emai
 3. Orders
 4. Customers
 5. Analytics
-6. Sales Forecast
-7. Reviews
-8. Settings
+6. Business Insights
+7. Sales Forecast
+8. Reviews (route retained; not shown in the sidebar)
+9. Settings
 
 ## Notes
 - All displayed business data is sample/demo data unless connected to your own database.
@@ -59,17 +60,19 @@ Insert the output into the `users.password_hash` field, with your preferred emai
 - Charts use Recharts; the UI uses Tailwind and Lucide icons.
 
 
-## Import your own CSV dataset
+## Import your own CSV or Excel dataset
 
 1. Start the app with `npm install` then `npm run dev`.
 2. Sign in or create an account. Open **Dataset Upload** from the sidebar.
-3. Upload `sample-ecommerce-dataset.csv` or your own CSV file.
-4. The Dashboard, Analytics, Products, Orders, Customers and Sales Forecast pages will use the uploaded data. A new upload replaces the currently active dataset.
+3. Upload `sample-ecommerce-dataset.csv`, a `.csv` file, or an `.xlsx` workbook.
+4. The Dashboard, Analytics, Business Insights, Products, Orders, Customers and Sales Forecast pages will use the uploaded data. A new upload replaces the currently active dataset.
 5. The uploaded dataset is stored locally in `server/uploaded-dataset.json`. To return to sample demo data, choose **Reset to demo data** on Dataset Upload.
 
-### Supported CSV columns
+### Supported dataset columns
 
-Required for revenue: `Sales` / `Revenue` / `Amount`, or both `Price` and `Quantity`. Recommended columns include `Order Date`, `Order ID`, `Customer Name`, `Product`, `Category`, `Region`, and `Status`. Common aliases such as `Date`, `Product Name`, `Qty`, `Unit Price`, `Total`, `State`, and `City` are also supported. Files are limited to 10 MB and 100,000 rows.
+Required for revenue: `Sales` / `Revenue` / `Amount`, or both `Price` and `Quantity`. Recommended columns include `Order Date`, `Order ID`, `Customer Name`, `Product`, `Category`, `Region`, and `Status`. Common aliases such as `Date`, `Product Name`, `Qty`, `Unit Price`, `Total`, `State`, and `City` are also supported. CSV and `.xlsx` files are limited to 10 MB and 100,000 data rows.
+
+Business Insights calculates descriptive KPIs, diagnostic comparisons, RFM segments when customer/date/revenue fields exist, and conditional recommendations from the active dataset. Missing columns are reported as unavailable instead of being presented as zero.
 
 ### DSA concepts to explain
 

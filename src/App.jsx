@@ -13,6 +13,7 @@ import Settings from "./pages/Settings";
 import DatasetUpload from "./pages/DatasetUpload";
 import Payments from "./pages/Payments";
 import Discounts from "./pages/Discounts";
+import BusinessInsights from "./pages/BusinessInsights";
 import { getToken } from "./api";
 
 function RequireAuth({ children }) {
@@ -30,6 +31,7 @@ export default function App() {
       <Route path="/customers" element={<Customers/>}/>
       <Route path="/payments" element={<Payments/>}/>
       <Route path="/analytics" element={<Analytics/>}/>
+      <Route path="/business-insights" element={<BusinessInsights/>}/>
       <Route path="/dataset" element={<DatasetUpload/>}/>
       <Route path="/forecast" element={<Forecast/>}/>
       <Route path="/discounts" element={<Discounts/>}/>

@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { Activity, BarChart3, Box, ChevronLeft, CircleHelp, CreditCard, LayoutDashboard, LogOut, MessageSquare, Package, Settings, ShoppingCart, Sparkles, Tag, Users, TrendingUp, Database } from "lucide-react";
+import { Activity, BarChart3, Box, ChevronLeft, CircleHelp, CreditCard, LayoutDashboard, Lightbulb, LogOut, Settings, ShoppingCart, Sparkles, Tag, Users, TrendingUp, Database } from "lucide-react";
 
 const primary = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -8,10 +8,10 @@ const primary = [
   { to: "/customers", label: "Customers", icon: Users },
   { to: "/payments", label: "Payments", icon: CreditCard },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
+  { to: "/business-insights", label: "Business Insights", icon: Lightbulb },
   { to: "/dataset", label: "Dataset Upload", icon: Database },
   { to: "/forecast", label: "Sales Forecast", icon: TrendingUp },
-  { to: "/discounts", label: "Discounts & Coupons", icon: Tag },
-  { to: "/reviews", label: "Reviews", icon: MessageSquare }
+  { to: "/discounts", label: "Discounts & Coupons", icon: Tag }
 ];
 export default function Sidebar({ collapsed, setCollapsed, onLogout }) {
   return <aside className={`sidebar ${collapsed ? "sidebar-collapsed" : ""}`}>

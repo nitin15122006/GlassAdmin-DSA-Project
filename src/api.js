@@ -1,4 +1,6 @@
-const API_BASE = "https://glassadmin-dsa-project.onrender.com/api";
+const API_BASE = import.meta.env.DEV
+  ? "/api"
+  : import.meta.env.VITE_API_BASE_URL || "https://glassadmin-dsa-project.onrender.com/api";
 export function getToken() { return localStorage.getItem("glassadmin_token"); }
 export function saveSession(data) {
   localStorage.setItem("glassadmin_token", data.token);
